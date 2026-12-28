@@ -31,6 +31,8 @@ st.markdown(
 
 
 class RateLimiter:
+    """Thread-safe pacer keeping bursts safely under Tradier's 120 req/min limit."""
+
     def __init__(self, max_per_minute: int = 110):
         self.min_interval = 60.0 / max_per_minute
         self.lock = threading.Lock()
@@ -46,6 +48,7 @@ class RateLimiter:
 
 
 def parse_occ_symbol(occ: str):
+    """Normalizes O:GLD261228P00330000 or GLD261228P00330000 for Tradier."""
     clean = occ.strip().upper().replace("O:", "")
     match = re.match(r"^([A-Z\.]+)(\d{6})([CP])(\d{8})$", clean)
     if not match:
@@ -80,6 +83,7 @@ def tradier_get(endpoint: str, params: dict, token: str, base_url: str, limiter:
 
 
 def fetch_all_throttled(parsed_list: list, token: str, base_url: str, progress_bar, status_text):
+    """Fetches quotes in 1 batch, deduplicates underlying stocks, and throttles option bars."""
     limiter = RateLimiter(max_per_minute=110)
     now = datetime.now()
 
@@ -247,11 +251,17 @@ def make_candle_sparkchart(df: pd.DataFrame, show_ma: bool, ma_label: str):
     fig = go.Figure()
     if not df.empty:
         x_idx = list(range(len(df)))
-        hover_text = [
-            f"{row['dt'].strftime('%m/%d %H:%M')}<br>O: ${row['o']:.2f} | H: ${row['h']:.2f}<br>L: ${row['l']:.2f} | C: ${row['c']:.2f}"
-            + (f"<br>{ma_label}: ${row['ma']:.2f}" if show_ma and "ma" in df.columns else "")
-            for _, row in df.iterrows()
-        ]
+        hover_text = []
+        for _, row in df.iterrows():
+            txt = (
+                f"{row['dt'].strftime('%m/%d %H:%M')}<br>"
+                f"O: ${row['o']:.2f} | H: ${row['h']:.2f}<br>"
+                f"L: ${row['l']:.2f} | C: ${row['c']:.2f}"
+            )
+            if show_ma and "ma" in df.columns:
+                txt += f"<br>{ma_label}: ${row['ma']:.2f}"
+            hover_text.append(txt)
+
         fig.add_trace(
             go.Candlestick(
                 x=x_idx,
@@ -266,15 +276,3 @@ def make_candle_sparkchart(df: pd.DataFrame, show_ma: bool, ma_label: str):
             )
         )
         if show_ma and "ma" in df.columns and len(df) >= 2:
-            ma_color = "#00E5FF" if df["ma"].iloc[-1] >= df["ma"].iloc[-2] else "#FF9100"
-            fig.add_trace(
-                go.Scatter(
-                    x=x_idx,
-                    y=df["ma"],
-                    mode="lines",
-                    line=dict(color=ma_color, width=1.6),
-                    hoverinfo="skip",
-                )
-            )
-    fig.update_layout(
-        height=100,
