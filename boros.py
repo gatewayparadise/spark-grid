@@ -164,7 +164,7 @@ with st.sidebar:
     st.title("0-1 DTE Real-Time Grid")
     tradier_token = st.text_input("Tradier Access Token", type="password")
     env_mode = st.radio("Environment", ["Production (Real-Time)", "Sandbox (Testing)"], index=0)
-        base_url = "https://api.tradier." + "com/v1" if "Production" in env_mode else "https://sandbox.tradier." + "com/v1"
+    base_url = "https://api.tradier." + "com/v1" if "Production" in env_mode else "https://sandbox.tradier." + "com/v1"
     st.markdown("### Candle Zoom Sliders")
     daily_zoom = st.slider("Daily Candles Visible", 4, 20, 12, 1)
     hourly_zoom = st.slider("Hourly Candles Visible", 4, 30, 16, 1)
