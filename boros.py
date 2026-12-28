@@ -152,13 +152,48 @@ def make_candle_chart(df: pd.DataFrame, show_ma: bool, ma_label: str):
     fig = go.Figure()
     if not df.empty:
         x_idx = list(range(len(df)))
-        hover_text = [f"{r['dt'].strftime('%m/%d %H:%M')}<br>O:${r['o']:.2f} H:${r['h']:.2f}<br>L:${r['l']:.2f} C:${r['c']:.2f}" + (f"<br>{ma_label}:${r['ma']:.2f}" if show_ma and "ma" in df.columns else "") for _, r in df.iterrows()]
-        fig.add_trace(go.Candlestick(x=x_idx, open=df["o"], high=df["h"], low=df["l"], close=df["c"], increasing=dict(line=dict(color="#00C805", width=1.2), fillcolor="#00C805"), decreasing=dict(line=dict(color="#FF5000", width=1.2), fillcolor="#FF5000"), text=hover_text, hoverinfo="text"))
+        hover_text = [
+            f"{r['dt'].strftime('%m/%d %H:%M')}<br>O:${r['o']:.2f} H:${r['h']:.2f}<br>L:${r['l']:.2f} C:${r['c']:.2f}"
+            + (f"<br>{ma_label}:${r['ma']:.2f}" if show_ma and "ma" in df.columns else "")
+            for _, r in df.iterrows()
+        ]
+        fig.add_trace(
+            go.Candlestick(
+                x=x_idx,
+                open=df["o"],
+                high=df["h"],
+                low=df["l"],
+                close=df["c"],
+                increasing=dict(line=dict(color="#00C805", width=1.5), fillcolor="#00C805"),
+                decreasing=dict(line=dict(color="#FF5000", width=1.5), fillcolor="#FF5000"),
+                whiskerwidth=0,
+                text=hover_text,
+                hoverinfo="text",
+            )
+        )
         if show_ma and "ma" in df.columns and len(df) >= 2:
             ma_color = "#00E5FF" if df["ma"].iloc[-1] >= df["ma"].iloc[-2] else "#FF9100"
-            fig.add_trace(go.Scatter(x=x_idx, y=df["ma"], mode="lines", line=dict(color=ma_color, width=1.6), hoverinfo="skip"))
-    fig.update_layout(height=100, margin=dict(l=2, r=2, t=2, b=2), paper_bgcolor="rgba(0,0,0,0)", plot_bgcolor="rgba(0,0,0,0)", xaxis=dict(visible=False, rangeslider=dict(visible=False)), yaxis=dict(visible=False), showlegend=False)
+            fig.add_trace(
+                go.Scatter(
+                    x=x_idx,
+                    y=df["ma"],
+                    mode="lines",
+                    line=dict(color=ma_color, width=1.4),
+                    hoverinfo="skip",
+                )
+            )
+    fig.update_layout(
+        height=115,
+        bargap=0.38,
+        margin=dict(l=2, r=2, t=4, b=4),
+        paper_bgcolor="rgba(0,0,0,0)",
+        plot_bgcolor="rgba(0,0,0,0)",
+        xaxis=dict(visible=False, rangeslider=dict(visible=False)),
+        yaxis=dict(visible=False, autorange=True, fixedrange=False),
+        showlegend=False,
+    )
     return fig
+
 
 with st.sidebar:
     st.title("0-1 DTE Real-Time Grid")
